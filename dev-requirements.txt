@@ -1,0 +1,7 @@
+pytest
+httpx
+pytest-asyncio
+pre-commit
+black
+isort
+ruff
