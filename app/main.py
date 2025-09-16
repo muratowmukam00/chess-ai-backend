@@ -1,4 +1,8 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
 
 app = FastAPI(title="Chess AI Backend", version="0.1.0")
 
@@ -6,3 +10,12 @@ app = FastAPI(title="Chess AI Backend", version="0.1.0")
 @app.get("/")
 async def root():
     return {"message": "Hello Chess AI!"}
+
+
+@app.get("/ping-db")
+async def ping_db(db: AsyncSession = Depends(get_db)):
+    try:
+        await db.execute(text("SELECT 1"))
+        return {"status": "ok", "message": "Database connection successful"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
