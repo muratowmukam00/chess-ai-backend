@@ -2,7 +2,7 @@
 name = "chess-ai-backend"
 version = "0.1.0"
 description = ""
-authors = ["\"muratowmukam00\""]
+authors = ["muratowmukam00"]
 readme = "README.md"
 
 [tool.poetry.dependencies]
