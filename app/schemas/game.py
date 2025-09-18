@@ -6,13 +6,13 @@ from pydantic import BaseModel, ConfigDict
 
 class GameCreate(BaseModel):
     white_id: int
-    black_id: int
+    black_id: Optional[int] = None
 
 
 class GameOut(BaseModel):
     id: int
     white_id: int
-    black_id: int
+    black_id: Optional[int]
 
     fen: str
     pgn: str

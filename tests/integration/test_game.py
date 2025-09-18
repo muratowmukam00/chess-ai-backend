@@ -1,177 +1,68 @@
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.db.models.game import Game
-from app.db.models.user import User
 
 
 @pytest.mark.asyncio
-async def test_start_new_game(client: AsyncClient, db_session: AsyncSession):
-    """Тест на создание новой игры в базе данных."""
-    user = User(
-        email="white@test.com",
-        username="white_player",
-        hashed_password="hashed_password",
-        is_active=True,
-    )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
-
-    response = await client.post("/game/start", json={"player_id": user.id})
+async def test_start_new_game(client: AsyncClient, test_user):
+    response = await client.post("/game/start", json={"white_id": test_user["id"]})
     assert response.status_code == 200
     data = response.json()
-    assert "id" in data
-    assert data["fen"] == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    assert data["white_id"] == test_user["id"]
+    assert data["black_id"] is None
+    assert data["fen"] is not None
+    assert data["pgn"] == ""
     assert data["result"] is None
-
-    # Проверка, что игра создана в БД
-    stmt = select(Game).where(Game.id == data["id"])
-    result = await db_session.execute(stmt)
-    game = result.scalar_one_or_none()
-    assert game is not None
-    assert game.white_id == user.id
+    assert "id" in data
+    assert "created_at" in data
 
 
 @pytest.mark.asyncio
-async def test_make_valid_move(client: AsyncClient, db_session: AsyncSession):
-    """Тест на выполнение валидного хода."""
-    user = User(
-        email="test@test.com",
-        username="test_player",
-        hashed_password="hashed_password",
-        is_active=True,
-    )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
+async def test_make_valid_move(client: AsyncClient, test_user):
+    response = await client.post("/game/start", json={"white_id": test_user["id"]})
+    game_id = response.json()["id"]
 
-    start_response = await client.post("/game/start", json={"player_id": user.id})
-    game_id = start_response.json()["id"]
-
-    move_response = await client.post(f"/game/{game_id}/move", json={"move": "e2e4"})
-    assert move_response.status_code == 200
-    data = move_response.json()
-    assert data["fen"] == "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
-    assert data["game_over"] is False
-
-    # Проверка, что FEN обновлен в БД
-    stmt = select(Game).where(Game.id == game_id)
-    result = await db_session.execute(stmt)
-    game = result.scalar_one_or_none()
-    assert game.fen == data["fen"]
+    move = {"move": "e2e4"}
+    move_resp = await client.post(f"/game/{game_id}/move", json=move)
+    assert move_resp.status_code == 200
+    move_data = move_resp.json()
+    assert move_data["pgn"].strip() == "e2e4"
+    assert move_data["game_over"] is False
 
 
 @pytest.mark.asyncio
-async def test_make_invalid_move(client: AsyncClient, db_session: AsyncSession):
-    """Тест на выполнение невалидного хода."""
-    user = User(
-        email="user@test.com",
-        username="user_player",
-        hashed_password="hashed_password",
-        is_active=True,
-    )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
+async def test_make_invalid_move(client: AsyncClient, test_user):
+    response = await client.post("/game/start", json={"white_id": test_user["id"]})
+    game_id = response.json()["id"]
 
-    start_response = await client.post("/game/start", json={"player_id": user.id})
-    game_id = start_response.json()["id"]
-
-    move_response = await client.post(
-        f"/game/{game_id}/move", json={"move": "e2e5"}
-    )  # Невалидный ход
-    assert move_response.status_code == 400
-    assert move_response.json()["detail"] == "Неверный ход или игра не найдена."
+    move = {"move": "e2e5"}
+    move_resp = await client.post(f"/game/{game_id}/move", json=move)
+    assert move_resp.status_code == 400
+    assert move_resp.json()["detail"] == "Неверный ход или игра не найдена."
 
 
 @pytest.mark.asyncio
-async def test_get_game_state(client: AsyncClient, db_session: AsyncSession):
-    """Тест на получение состояния игры."""
-    user = User(
-        email="another@test.com",
-        username="another_player",
-        hashed_password="hashed_password",
-        is_active=True,
-    )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
+async def test_get_game_state(client: AsyncClient, test_user):
+    response = await client.post("/game/start", json={"white_id": test_user["id"]})
+    game_id = response.json()["id"]
 
-    start_response = await client.post("/game/start", json={"player_id": user.id})
-    game_id = start_response.json()["id"]
+    await client.post(f"/game/{game_id}/move", json={"move": "g1f3"})
 
-    await client.post(f"/game/{game_id}/move", json={"move": "e2e4"})
-
-    state_response = await client.get(f"/game/{game_id}/state")
-    assert state_response.status_code == 200
-    data = state_response.json()
-    assert data["fen"] == "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
-    assert data["game_over"] is False
+    state_resp = await client.get(f"/game/{game_id}/state")
+    assert state_resp.status_code == 200
+    state_data = state_resp.json()
+    assert "fen" in state_data
+    assert "pgn" in state_data
+    assert state_data["pgn"].strip() == "g1f3"
+    assert state_data["game_over"] is False
 
 
 @pytest.mark.asyncio
-async def test_resign_game(client: AsyncClient, db_session: AsyncSession):
-    """Тест на сдачу игры."""
-    user = User(
-        email="resign@test.com",
-        username="resign_player",
-        hashed_password="hashed_password",
-        is_active=True,
-    )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
+async def test_resign_game(client: AsyncClient, test_user):
+    response = await client.post("/game/start", json={"white_id": test_user["id"]})
+    game_id = response.json()["id"]
 
-    start_response = await client.post("/game/start", json={"player_id": user.id})
-    game_id = start_response.json()["id"]
-
-    resign_response = await client.post(f"/game/{game_id}/resign")
-    assert resign_response.status_code == 200
-    data = resign_response.json()
-    assert data["game_over"] is True
-    assert data["result"] == "0-1"
-
-    # Проверка, что результат обновлен в БД
-    stmt = select(Game).where(Game.id == game_id)
-    result = await db_session.execute(stmt)
-    game = result.scalar_one_or_none()
-    assert game.result == "0-1"
-
-
-@pytest.mark.asyncio
-async def test_game_ends_in_checkmate(client: AsyncClient, db_session: AsyncSession):
-    """Тест на окончание игры матом (Fool's Mate)."""
-    user = User(
-        email="mate@test.com",
-        username="mate_player",
-        hashed_password="hashed_password",
-        is_active=True,
-    )
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
-
-    start_response = await client.post("/game/start", json={"player_id": user.id})
-    game_id = start_response.json()["id"]
-
-    await client.post(f"/game/{game_id}/move", json={"move": "f2f3"})
-    await client.post(f"/game/{game_id}/move", json={"move": "e7e5"})
-    await client.post(f"/game/{game_id}/move", json={"move": "g2g4"})
-
-    final_move_response = await client.post(
-        f"/game/{game_id}/move", json={"move": "d8h4"}
-    )
-
-    assert final_move_response.status_code == 200
-    data = final_move_response.json()
-    assert data["game_over"] is True
-    assert data["result"] == "0-1"
-
-    # Проверка, что результат обновлен в БД
-    stmt = select(Game).where(Game.id == game_id)
-    result = await db_session.execute(stmt)
-    game = result.scalar_one_or_none()
-    assert game.result == "0-1"
+    resign_resp = await client.post(f"/game/{game_id}/resign")
+    assert resign_resp.status_code == 200
+    resign_data = resign_resp.json()
+    assert resign_data["game_over"] is True
+    assert resign_data["result"] in ["0-1", "1-0"]

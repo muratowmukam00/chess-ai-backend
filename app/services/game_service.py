@@ -1,7 +1,7 @@
 from typing import Optional
 
 import chess
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.game import Game
 from app.schemas.game import GameState
@@ -9,29 +9,28 @@ from app.schemas.game import GameState
 
 class GameService:
     @staticmethod
-    def start_new_game(db: Session, player_id: int) -> Game:
-        """Создает новую игру в БД и возвращает ее."""
+    async def start_new_game(db: AsyncSession, white_id: int) -> Game:
         new_game = Game(
-            white_id=player_id,
+            white_id=white_id,
             black_id=None,
             fen=chess.STARTING_FEN,
             pgn="",
             result=None,
         )
         db.add(new_game)
-        db.commit()
-        db.refresh(new_game)
+        await db.commit()
+        await db.refresh(new_game)
         return new_game
 
     @staticmethod
-    def get_game(db: Session, game_id: int) -> Optional[Game]:
-        """Находит игру по ID."""
-        return db.query(Game).filter(Game.id == game_id).first()
+    async def get_game(db: AsyncSession, game_id: int) -> Optional[Game]:
+        return await db.get(Game, game_id)
 
     @staticmethod
-    def make_move(db: Session, game_id: int, move_uci: str) -> Optional[GameState]:
-        """Выполняет ход и обновляет игру в БД."""
-        game = GameService.get_game(db, game_id)
+    async def make_move(
+        db: AsyncSession, game_id: int, move_uci: str
+    ) -> Optional[GameState]:
+        game = await GameService.get_game(db, game_id)
         if not game or game.result:
             return None
 
@@ -45,16 +44,14 @@ class GameService:
 
         board.push(move)
 
-        # Обновляем PGN и FEN
         game.pgn += move.uci() + " "
         game.fen = board.fen()
 
         if board.is_game_over():
             game.result = board.result()
 
-        db.add(game)
-        db.commit()
-        db.refresh(game)
+        await db.commit()
+        await db.refresh(game)
 
         return GameState(
             fen=game.fen,
@@ -64,9 +61,8 @@ class GameService:
         )
 
     @staticmethod
-    def get_game_state(db: Session, game_id: int) -> Optional[GameState]:
-        """Получает состояние игры из БД."""
-        game = GameService.get_game(db, game_id)
+    async def get_game_state(db: AsyncSession, game_id: int) -> Optional[GameState]:
+        game = await GameService.get_game(db, game_id)
         if not game:
             return None
 
@@ -79,16 +75,15 @@ class GameService:
         )
 
     @staticmethod
-    def resign_game(db: Session, game_id: int) -> Optional[GameState]:
-        """Игрок сдается."""
-        game = GameService.get_game(db, game_id)
+    async def resign_game(db: AsyncSession, game_id: int) -> Optional[GameState]:
+        game = await GameService.get_game(db, game_id)
         if not game or game.result:
             return None
 
-        game.result = "0-1" if chess.Board(game.fen).turn == chess.WHITE else "1-0"
+        board = chess.Board(game.fen)
+        game.result = "0-1" if board.turn == chess.WHITE else "1-0"
 
-        db.add(game)
-        db.commit()
-        db.refresh(game)
+        await db.commit()
+        await db.refresh(game)
 
         return GameState(fen=game.fen, pgn=game.pgn, game_over=True, result=game.result)

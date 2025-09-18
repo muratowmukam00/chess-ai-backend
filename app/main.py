@@ -22,6 +22,5 @@ async def ping_db(db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+app.include_router(auth.router, tags=["Auth"])
 app.include_router(game.router, tags=["Game"])
-
-app.include_router(auth.router)

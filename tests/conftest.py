@@ -1,5 +1,6 @@
-# tests/conftest.py
+import uuid
 
+import bcrypt
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import (AsyncSession, async_sessionmaker,
 
 from app.core.database import get_db
 from app.db.base import Base
+from app.db.models.user import User
 from app.main import app
 
 
@@ -19,12 +21,10 @@ def anyio_backend():
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def setup_test_db():
-    """Создание и удаление тестовой БД."""
     TEST_DATABASE_URL = (
         "postgresql+asyncpg://postgres:postgres@localhost:5433/test_chess_ai_db"
     )
 
-    # Подключаемся к базе данных 'postgres' для создания/удаления тестовой БД
     root_engine = create_async_engine(
         "postgresql+asyncpg://postgres:postgres@localhost:5433/postgres",
         echo=False,
@@ -38,7 +38,6 @@ async def setup_test_db():
 
     await root_engine.dispose()
 
-    # Теперь подключаемся к новой тестовой БД для создания таблиц
     engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 
     async with engine.begin() as conn:
@@ -46,7 +45,6 @@ async def setup_test_db():
 
     yield
 
-    # Удаление тестовой базы данных
     await engine.dispose()
     root_engine = create_async_engine(
         "postgresql+asyncpg://postgres:postgres@localhost:5433/postgres",
@@ -61,7 +59,6 @@ async def setup_test_db():
 
 @pytest_asyncio.fixture(scope="function")
 async def db_session(setup_test_db) -> AsyncSession:
-    """Создает сессию БД для каждого теста и откатывает изменения после."""
     TEST_DATABASE_URL = (
         "postgresql+asyncpg://postgres:postgres@localhost:5433/test_chess_ai_db"
     )
@@ -77,7 +74,6 @@ async def db_session(setup_test_db) -> AsyncSession:
 
 @pytest_asyncio.fixture(scope="function")
 async def client(db_session: AsyncSession) -> AsyncClient:
-    """Клиент для тестирования, использующий тестовую сессию БД."""
     app.dependency_overrides[get_db] = lambda: db_session
 
     transport = ASGITransport(app=app)
@@ -93,4 +89,32 @@ def test_user_data():
         "email": "test@example.com",
         "username": "testuser",
         "password": "strongpassword123",
+    }
+
+
+@pytest_asyncio.fixture
+async def test_user(db_session: AsyncSession) -> dict:
+    password_plain = "strongpassword123"
+    hashed_password = bcrypt.hashpw(
+        password_plain.encode("utf-8"), bcrypt.gensalt()
+    ).decode("utf-8")
+
+    unique_suffix = str(uuid.uuid4())[:8]
+    email = f"gameuser_{unique_suffix}@example.com"
+    username = f"gameuser_{unique_suffix}"
+
+    user = User(
+        email=email,
+        username=username,
+        hashed_password=hashed_password,
+    )
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "username": user.username,
+        "password": password_plain,
     }
