@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db as get_async_db
 from app.schemas.game import GameCreate as GameStart
 from app.schemas.game import GameOut, GameState, MoveRequest
+from app.services.ai_service import AIService
 from app.services.game_service import GameService
 
 router = APIRouter(prefix="/game", tags=["Game"])
@@ -22,8 +23,21 @@ async def make_move(
 ):
     game_state = await game_service.make_move(db, game_id, req.move)
     if not game_state:
-        raise HTTPException(status_code=400, detail="Неверный ход или игра не найдена.")
+        raise HTTPException(status_code=400, detail="Invalid move or game not found.")
     return game_state
+
+
+@router.post("/{game_id}/ai-move", response_model=GameState)
+async def make_ai_move(game_id: int, db: AsyncSession = Depends(get_async_db)):
+    """
+    Make a move for AI player using the configured agent.
+    """
+    state = await AIService.make_ai_move(db, game_id)
+    if not state:
+        raise HTTPException(
+            status_code=400, detail="AI move not possible or game not found"
+        )
+    return state
 
 
 @router.get("/{game_id}/state", response_model=GameState)
