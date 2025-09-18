@@ -37,7 +37,7 @@ async def test_make_invalid_move(client: AsyncClient, test_user):
     move = {"move": "e2e5"}
     move_resp = await client.post(f"/game/{game_id}/move", json=move)
     assert move_resp.status_code == 400
-    assert move_resp.json()["detail"] == "Неверный ход или игра не найдена."
+    assert move_resp.json()["detail"] == "Invalid move or game not found."
 
 
 @pytest.mark.asyncio
