@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import declarative_base
 
-from app.core.settings import settings
+from app.core.config import settings
 
 SQLALCHEMY_DATABASE_URL: str = settings.DATABASE_URL
 
