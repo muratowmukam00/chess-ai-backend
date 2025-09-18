@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship
 
 from app.db.base import Base
@@ -10,14 +10,15 @@ class Game(Base):
     __tablename__ = "games"
 
     id = Column(Integer, primary_key=True, index=True)
-    white_id = Column(Integer, ForeignKey("users.id"))
-    black_id = Column(Integer, ForeignKey("users.id"))
-    fen = Column(String, default="startpos")  # шахматная позиция в FEN
-    pgn = Column(String, default="")
-    result = Column(String, nullable=True)  # например "1-0", "0-1", "1/2-1/2"
-    created_at = Column(
-        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
-    )
+    fen = Column(String, nullable=False)
+    pgn = Column(String, default="", nullable=False)
+    result = Column(String, nullable=True)
+
+    white_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    black_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    finished_at = Column(DateTime, nullable=True)
 
     white = relationship("User", foreign_keys=[white_id])
     black = relationship("User", foreign_keys=[black_id])
