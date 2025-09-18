@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1 import auth
+from app.api.v1 import auth, game
 from app.core.database import get_db
 
 app = FastAPI(title="Chess AI Backend", version="0.1.0")
@@ -21,5 +21,7 @@ async def ping_db(db: AsyncSession = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+app.include_router(game.router, tags=["Game"])
 
 app.include_router(auth.router)
