@@ -1,5 +1,6 @@
 import pytest
 
+
 @pytest.mark.asyncio
 async def test_ai_move(client, test_user):
     # Täze oýun başla
@@ -32,7 +33,6 @@ async def test_ai_move(client, test_user):
         assert data["result"] is None
 
 
-
 @pytest.mark.asyncio
 async def test_ai_minimax_move(client, test_user):
     # Täze oýun başla
@@ -63,4 +63,3 @@ async def test_ai_minimax_move(client, test_user):
         assert data["result"] in ("1-0", "0-1", "1/2-1/2")
     else:
         assert data["result"] is None
-
