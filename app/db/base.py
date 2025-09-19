@@ -12,5 +12,5 @@ AsyncSessionLocal = async_sessionmaker(engine, autocommit=False, autoflush=False
 Base = declarative_base()
 
 
-from app.db.models.user import User
 from app.db.models.game import Game
+from app.db.models.user import User
