@@ -55,3 +55,4 @@ torch~=2.6.0+cu124
 psutil~=5.9.8
 PySocks~=1.7.1
 setuptools~=80.9.0
+tqdm~=4.67.1

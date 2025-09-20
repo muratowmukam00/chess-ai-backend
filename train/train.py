@@ -1,6 +1,7 @@
-import random
-import chess
 from tqdm import trange
+
+from app.ai.rl_agent.agent import DQNAgent
+from app.ai.rl_agent.envoirment import ChessEnvironment
 
 # создаём окружение и агента
 env = ChessEnvironment()

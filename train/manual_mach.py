@@ -1,5 +1,7 @@
-import chess
 import random
+
+import chess
+
 from app.ai.rl_agent.agent import DQNAgent
 from app.ai.rl_agent.envoirment import ChessEnvironment
 
@@ -33,7 +35,9 @@ def play_one_game():
         print(env.board)
 
     print("✅ Партия завершена")
-    print("Результат:", env.board.result() if env.board.is_game_over() else "не закончена")
+    print(
+        "Результат:", env.board.result() if env.board.is_game_over() else "не закончена"
+    )
 
 
 if __name__ == "__main__":
