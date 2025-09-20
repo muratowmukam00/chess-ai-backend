@@ -50,3 +50,8 @@ watchfiles==1.1.0
 websockets==15.0.1
 
 chess~=1.11.2
+numpy~=2.3.3
+torch~=2.6.0+cu124
+psutil~=5.9.8
+PySocks~=1.7.1
+setuptools~=80.9.0
