@@ -1,10 +1,9 @@
-import torch
 import numpy as np
+import torch
+
+from app.ai.random_agent import RandomAgent
 from app.ai.rl_agent.agent import DQNAgent
 from app.ai.rl_agent.envoirment import ChessEnvironment
-from app.ai.random_agent import RandomAgent
-import chess
-
 
 def play_game(env, agent1, agent2, max_moves=200):
     state = env.reset()
@@ -66,7 +65,6 @@ def evaluate_model(model_path="artifacts/models/final_model.pt", games=20):
     for _ in range(games):
         result = play_game(env, rl_agent, random_agent)
         results.append(result)
-
 
     avg_score = np.mean(results)
     print(f"Средний результат на {games} играх: {avg_score:.2f}")
