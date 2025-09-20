@@ -1,9 +1,30 @@
+# Python
 __pycache__/
-*.pys
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+
+# Virtual environments
 .venv/
 .env
-.vscode/
-.idea/
+
+# Logs
+*.log
 .pytest_cache/
+
+# RL training artifacts
+*.pth
+*.pt
+checkpoints/
+runs/   # TensorBoard
+
+# Datasets
+*.jsonl
+*.csv
 .cache/dataset.jsonl
 dataset.jsonl
+
+# IDE / Editor
+.vscode/
+.idea/
