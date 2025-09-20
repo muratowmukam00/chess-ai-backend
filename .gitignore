@@ -28,3 +28,6 @@ dataset.jsonl
 # IDE / Editor
 .vscode/
 .idea/
+
+# TensorBoard logs
+runs/
