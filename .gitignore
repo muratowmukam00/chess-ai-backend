@@ -31,3 +31,5 @@ dataset.jsonl
 
 # TensorBoard logs
 runs/
+
+artifacts/

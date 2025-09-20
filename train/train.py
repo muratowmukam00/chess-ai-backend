@@ -1,17 +1,22 @@
 import os
 
 import chess
+from torch.utils.tensorboard import SummaryWriter
 from tqdm import trange
 
 from app.ai.rl_agent.agent import DQNAgent
 from app.ai.rl_agent.envoirment import ChessEnvironment
 
 # создаём папку для моделей
-os.makedirs("models", exist_ok=True)  # <<< NEW >>>
+CHECKPOINT_DIR = "artifacts/models"
+os.makedirs(CHECKPOINT_DIR, exist_ok=True)
 
 # создаём окружение и агента
 env = ChessEnvironment()
 agent = DQNAgent()
+
+# TensorBoard writer
+writer = SummaryWriter("artifacts/runs/chess_dqn")
 
 EPISODES = 1000  # количество партий для тренировки
 MAX_MOVES = 200  # ограничим длину партии, чтобы не зависнуть
@@ -20,6 +25,7 @@ for e in trange(EPISODES):
     state = env.reset()
     done = False
     move_count = 0
+    episode_reward = 0  # <<< NEW — чтобы суммировать награды
 
     while not done and move_count < MAX_MOVES:
         legal_moves = list(env.board.legal_moves)
@@ -47,16 +53,23 @@ for e in trange(EPISODES):
 
         state = next_state
         move_count += 1
+        episode_reward += reward  # <<< NEW
 
     agent.replay()
 
+    # логируем метрики в TensorBoard
+    writer.add_scalar("train/epsilon", agent.epsilon, e)
+    writer.add_scalar("train/reward", episode_reward, e)
+
     # каждые 500 эпизодов сохраняем чекпоинт
-    if (e + 1) % 500 == 0:  # <<< NEW >>>
-        ckpt_path = f"models/checkpoint_{e+1}.pt"
+    if (e + 1) % 500 == 0:
+        ckpt_path = f"{CHECKPOINT_DIR}/checkpoint_{e+1}.pt"
         agent.save(ckpt_path)
         print(f"\nCheckpoint saved: {ckpt_path}")
 
 # сохраняем финальную модель
-final_path = "models/final_model.pt"  # <<< NEW >>>
+final_path = f"{CHECKPOINT_DIR}/final_model.pt"
 agent.save(final_path)
 print(f"\nFinal model saved: {final_path}")
+
+writer.close()  # <<< не забываем закрыть
