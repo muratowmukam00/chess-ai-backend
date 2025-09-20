@@ -4,10 +4,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.random_agent import RandomAgent
 from app.db.models.game import Game
 from app.schemas.game import GameState
+from app.ai.rl_agent.envoirment import ChessEnvironment
 
 
 class AIService:
-    agent = RandomAgent()
+    env = ChessEnvironment()
+    agent = RandomAgent(env.action_size)
 
     @staticmethod
     async def make_ai_move(db: AsyncSession, game_id: int) -> GameState | None:

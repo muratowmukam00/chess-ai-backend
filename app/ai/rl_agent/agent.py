@@ -9,7 +9,7 @@ import torch.optim as optim
 
 # 🔹 Нейросеть для аппроксимации Q(s, a)
 class QNetwork(nn.Module):
-    def __init__(self, input_size=64, hidden_size=128, output_size=4672):
+    def __init__(self, input_size, hidden_size, output_size):
         super().__init__()
         self.fc1 = nn.Linear(input_size, hidden_size)
         self.fc2 = nn.Linear(hidden_size, hidden_size)
@@ -25,12 +25,13 @@ class DQNAgent:
     def __init__(
         self,
         state_size=64,
-        action_size=4672,
+        action_size=4096,
         lr=0.001,
         gamma=0.99,
         epsilon=1.0,
         epsilon_decay=0.995,
         epsilon_min=0.1,
+        device=None,
     ):
         self.state_size = state_size
         self.action_size = action_size
@@ -43,7 +44,10 @@ class DQNAgent:
         self.batch_size = 64
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = QNetwork(state_size, 128, action_size).to(self.device)
+        self.model = QNetwork(
+            input_size=self.state_size, hidden_size=128, output_size=self.action_size
+        ).to(self.device)
+
         self.optimizer = optim.Adam(self.model.parameters(), lr=lr)
         self.loss_fn = nn.MSELoss()
 
