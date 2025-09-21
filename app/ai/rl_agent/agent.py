@@ -59,13 +59,22 @@ class DQNAgent:
             return
 
         minibatch = random.sample(self.memory, self.batch_size)
-        states = torch.FloatTensor([m[0] for m in minibatch]).to(self.device)
+
+        states = torch.from_numpy(
+            np.array([m[0] for m in minibatch], dtype=np.float32)
+        ).to(self.device)
         actions = (
             torch.LongTensor([m[1] for m in minibatch]).unsqueeze(1).to(self.device)
         )
-        rewards = torch.FloatTensor([m[2] for m in minibatch]).to(self.device)
-        next_states = torch.FloatTensor([m[3] for m in minibatch]).to(self.device)
-        dones = torch.FloatTensor([m[4] for m in minibatch]).to(self.device)
+        rewards = torch.from_numpy(
+            np.array([m[2] for m in minibatch], dtype=np.float32)
+        ).to(self.device)
+        next_states = torch.from_numpy(
+            np.array([m[3] for m in minibatch], dtype=np.float32)
+        ).to(self.device)
+        dones = torch.from_numpy(
+            np.array([m[4] for m in minibatch], dtype=np.float32)
+        ).to(self.device)
         next_legal_moves_list = [m[5] for m in minibatch]
 
         q_values = self.model(states).gather(1, actions)
@@ -79,7 +88,9 @@ class DQNAgent:
                 max_next_q_values.append(
                     max(next_q_values_all[i][idx] for idx in legal_moves)
                 )
-        max_next_q_values = torch.FloatTensor(max_next_q_values).to(self.device)
+        max_next_q_values = torch.from_numpy(
+            np.array(max_next_q_values, dtype=np.float32)
+        ).to(self.device)
 
         targets = rewards + (1 - dones) * self.gamma * max_next_q_values
         loss = self.loss_fn(q_values.squeeze(), targets.squeeze())
