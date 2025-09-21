@@ -89,3 +89,33 @@ async def test_resign_game(client, test_user):
 
     assert resign_data["game_over"] is True
     assert resign_data["result"] in ["1-0", "0-1"]
+
+
+@pytest.mark.asyncio
+async def test_make_move_after_game_over(client, test_user):
+    # Создаем игру
+    resp = await client.post("/game/start", json={"white_id": test_user["id"]})
+    game_id = resp.json()["id"]
+
+    # Завершаем игру
+    await client.post(f"/game/{game_id}/resign")
+
+    # Попытка сделать ход после окончания игры
+    move_resp = await client.post(f"/game/{game_id}/move", json={"move": "e2e4"})
+    assert move_resp.status_code == 400
+    assert move_resp.json()["detail"] == "Invalid move or game not found."
+
+
+@pytest.mark.asyncio
+async def test_ai_move_after_game_over(client, test_user):
+    resp = await client.post("/game/start", json={"white_id": test_user["id"]})
+    game_id = resp.json()["id"]
+
+    # Завершаем игру
+    await client.post(f"/game/{game_id}/resign")
+
+    # AI ход невозможен
+    ai_resp = await client.post(f"/game/{game_id}/ai-move")
+    assert ai_resp.status_code == 400
+    assert ai_resp.json()["detail"] == "AI move not possible or game not found"
+

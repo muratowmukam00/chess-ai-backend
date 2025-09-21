@@ -48,3 +48,24 @@ def test_agent_training_with_multiple_samples():
     assert (
         weight_diff > 1e-6
     ), f"Ожидалось изменение весов при batch_size>1, но разница слишком мала: {weight_diff}"
+
+
+def test_act_epsilon_zero_returns_greedy_action():
+    agent = DQNAgent()
+    agent.epsilon = 0.0
+    state = np.random.rand(64).tolist()
+    legal_moves = list(range(agent.action_size))  # допустимые действия
+
+    action = agent.act(state, legal_moves, agent.epsilon)
+    assert action in legal_moves
+    assert isinstance(action, int)
+
+def test_act_epsilon_one_returns_random_action():
+    agent = DQNAgent()
+    agent.epsilon = 1.0
+    state = np.random.rand(64).tolist()
+    legal_moves = list(range(agent.action_size))  # допустимые действия
+
+    action = agent.act(state, legal_moves, agent.epsilon)
+    assert action in legal_moves
+    assert isinstance(action, int)

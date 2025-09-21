@@ -22,3 +22,14 @@ def test_random_agent_returns_none_on_checkmate():
     move = agent.select_move(board)
 
     assert move is None  # нет ходов
+
+def test_select_action_returns_none_if_no_legal_moves():
+    agent = RandomAgent()
+    move = agent.select_action(state=None, legal_moves=[])
+    assert move is None
+
+def test_select_action_returns_one_of_legal_moves():
+    agent = RandomAgent()
+    legal_moves = ["e2e4", "d2d4", "g1f3"]
+    move = agent.select_action(state=None, legal_moves=legal_moves)
+    assert move in legal_moves
